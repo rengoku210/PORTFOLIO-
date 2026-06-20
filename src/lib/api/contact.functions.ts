@@ -52,13 +52,32 @@ function isRateLimited(key: string, now: number): boolean {
   return false;
 }
 
+const LOG = "[api/contact]";
+const runtimeLabel = process.env.VERCEL ? "vercel" : "local";
+
 export const submitContact = createServerFn({ method: "POST" })
   .inputValidator(ContactInput)
   .handler(async ({ data }) => {
+    // API route execution log — confirms the server function ran in production.
+    console.info(`${LOG} invoked (runtime=${runtimeLabel}, env=${process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "unknown"})`);
+
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
     if (!webhookUrl) {
-      console.error("DISCORD_WEBHOOK_URL is not configured");
+      // Most common production failure: the secret was never set in the
+      // Vercel dashboard (the local .env file is gitignored and not deployed).
+      console.error(
+        `${LOG} MISSING ENV VAR: DISCORD_WEBHOOK_URL is undefined at runtime ` +
+          `(runtime=${runtimeLabel}, env=${process.env.VERCEL_ENV ?? "unknown"}). ` +
+          `Set it in Vercel → Project → Settings → Environment Variables, then redeploy.`,
+      );
       throw new Error("Contact form is not configured. Please try again later.");
+    }
+    if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(webhookUrl)) {
+      console.error(
+        `${LOG} DISCORD_WEBHOOK_URL is set but does not look like a Discord webhook URL. ` +
+          `Check the value in Vercel env settings.`,
+      );
+      throw new Error("Contact form is misconfigured. Please try again later.");
     }
 
     // Server-derived metadata — not trusted from the client.
@@ -68,6 +87,7 @@ export const submitContact = createServerFn({ method: "POST" })
     const submittedAt = new Date(submittedAtMs).toISOString();
 
     if (isRateLimited(ip, submittedAtMs)) {
+      console.warn(`${LOG} rate limit hit for ip=${ip}`);
       throw new Error("Too many submissions. Please wait a few minutes and try again.");
     }
 
@@ -99,15 +119,19 @@ export const submitContact = createServerFn({ method: "POST" })
         body: JSON.stringify(payload),
       });
     } catch (err) {
-      console.error("Discord webhook request failed:", err);
+      // Network/DNS/timeout reaching Discord — log full error server-side.
+      console.error(`${LOG} WEBHOOK REQUEST FAILED (network error):`, err);
       throw new Error("Couldn't send your message right now. Please try again.");
     }
 
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      console.error(`Discord webhook responded ${res.status}: ${body}`);
+      console.error(
+        `${LOG} WEBHOOK REQUEST FAILED: Discord responded ${res.status} ${res.statusText}. Body: ${body}`,
+      );
       throw new Error("Couldn't send your message right now. Please try again.");
     }
 
+    console.info(`${LOG} lead delivered to Discord (status=${res.status})`);
     return { ok: true as const, submittedAt };
   });

@@ -90,7 +90,7 @@ function getResponse() {
 }
 var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 async function getStartManifest(matchedRoutes) {
-  const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-CmXL77ZQ.mjs");
+  const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-Bkx2eEvh.mjs");
   const startManifest = tsrStartManifest();
   let routes = startManifest.routes;
   routes[rootRouteId];
@@ -112,7 +112,7 @@ async function getStartManifest(matchedRoutes) {
 const manifest = {
   "f89a2e5e681e9af767c0434e24c12a718b0b01fca0227036608f98c4b9390f88": {
     functionName: "submitContact_createServerFn_handler",
-    importer: () => import("./contact.functions-ChPPadYp.mjs")
+    importer: () => import("./contact.functions-BpOUM27J.mjs")
   }
 };
 async function getServerFnById(id, access) {
@@ -1352,8 +1352,8 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
   const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-    import("./router-BGFjaFe5.mjs"),
-    import("./start-CTZtG8qq.mjs"),
+    import("./router-DTIHemFz.mjs"),
+    import("./start-Mgg81qqq.mjs"),
     import("./empty-plugin-adapters-BFgPZ6_d.mjs")
   ]);
   return {

@@ -97,7 +97,7 @@ function ErrorComponent({ error, reset }) {
     ] })
   ] }) });
 }
-const Route$1 = createRootRouteWithContext()({
+const Route$2 = createRootRouteWithContext()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -137,14 +137,14 @@ function RootShell({ children }) {
   ] });
 }
 function RootComponent() {
-  const { queryClient } = Route$1.useRouteContext();
+  const { queryClient } = Route$2.useRouteContext();
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(QueryClientProvider, { client: queryClient, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(Outlet, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(Toaster, { position: "bottom-right", richColors: true })
   ] });
 }
-const $$splitComponentImporter = () => import("./index-CKL7phqO.mjs");
-const Route = createFileRoute("/")({
+const $$splitComponentImporter = () => import("./index-V7MSGcm2.mjs");
+const Route$1 = createFileRoute("/")({
   head: () => ({
     meta: [{
       title: "thebuilddistrict — Full Stack Developer"
@@ -161,15 +161,45 @@ const Route = createFileRoute("/")({
   }),
   component: lazyRouteComponent($$splitComponentImporter, "component")
 });
-const IndexRoute = Route.update({
+const Route = createFileRoute("/api/health")({
+  server: {
+    handlers: {
+      GET: () => {
+        const webhookConfigured = Boolean(process.env.DISCORD_WEBHOOK_URL);
+        const body = {
+          status: "ok",
+          webhookConfigured,
+          runtime: process.env.VERCEL ? "vercel" : "local",
+          environment: process.env.VERCEL_ENV ?? "production" ?? "unknown",
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        console.info(`[api/health] probe — webhookConfigured=${webhookConfigured}`);
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          }
+        });
+      }
+    }
+  }
+});
+const IndexRoute = Route$1.update({
   id: "/",
   path: "/",
-  getParentRoute: () => Route$1
+  getParentRoute: () => Route$2
+});
+const ApiHealthRoute = Route.update({
+  id: "/api/health",
+  path: "/api/health",
+  getParentRoute: () => Route$2
 });
 const rootRouteChildren = {
-  IndexRoute
+  IndexRoute,
+  ApiHealthRoute
 };
-const routeTree = Route$1._addFileChildren(rootRouteChildren)._addFileTypes();
+const routeTree = Route$2._addFileChildren(rootRouteChildren)._addFileTypes();
 const getRouter = () => {
   const queryClient = new QueryClient();
   const router = createRouter({
